@@ -6,74 +6,77 @@
     <title>Ruleta CAOS</title>
     <style>
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-family: 'Comic Sans MS', sans-serif; /* Un toque más informal */
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            height: 100vh;
+            min-height: 100vh;
             margin: 0;
-            background-color: #fdfcf0; /* Fondo crema pastel */
-            color: #555;
+            background-color: #fcf8f2;
+            overflow: hidden;
         }
 
         h1 {
-            color: #ffb7b2; /* Rosa pastel */
-            font-size: 3rem;
-            margin-bottom: 20px;
-            text-shadow: 2px 2px #fff;
+            color: #ffb7b2;
+            font-size: 3.5rem;
+            margin: 10px 0;
+            text-shadow: 3px 3px 0px #fff;
         }
 
-        .container {
+        .wheel-container {
             position: relative;
-            width: 350px;
-            height: 350px;
+            width: 90vw;
+            max-width: 450px;
+            aspect-ratio: 1;
         }
 
         canvas {
             width: 100%;
             height: 100%;
-            border-radius: 50%;
-            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
         }
 
+        /* La flecha indicadora */
         #arrow {
             position: absolute;
-            top: -10px;
+            top: -20px;
             left: 50%;
             transform: translateX(-50%);
             width: 0;
             height: 0;
             border-left: 20px solid transparent;
             border-right: 20px solid transparent;
-            border-top: 30px solid #ff9aa2; /* Flecha pastel */
+            border-top: 40px solid #ff9aa2;
             z-index: 10;
+            filter: drop-shadow(0 2px 2px rgba(0,0,0,0.2));
         }
 
-        button {
-            margin-top: 30px;
-            padding: 15px 40px;
-            font-size: 1.2rem;
-            cursor: pointer;
-            background-color: #b2e2f2; /* Azul pastel */
-            border: none;
-            border-radius: 25px;
-            color: white;
+        #spinBtn {
+            margin-top: 25px;
+            padding: 15px 50px;
+            font-size: 1.5rem;
             font-weight: bold;
-            transition: transform 0.2s, background-color 0.2s;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            color: white;
+            background-color: #b2e2f2;
+            border: 4px solid #fff;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            transition: all 0.2s;
         }
 
-        button:active {
-            transform: scale(0.95);
+        #spinBtn:active {
+            transform: scale(0.9);
+            background-color: #92d2e2;
         }
 
         #result {
-            margin-top: 20px;
-            font-size: 1.5rem;
+            margin-top: 15px;
+            font-size: 1.4rem;
+            color: #777;
             font-weight: bold;
-            height: 2rem;
-            color: #666;
+            text-align: center;
+            padding: 0 20px;
         }
     </style>
 </head>
@@ -81,99 +84,108 @@
 
     <h1>CAOS</h1>
 
-    <div class="container">
+    <div class="wheel-container">
         <div id="arrow"></div>
-        <canvas id="wheel" width="500" height="500"></canvas>
+        <canvas id="wheel" width="600" height="600"></canvas>
     </div>
 
-    <div id="result">¡Hazla girar!</div>
-    <button id="spinBtn">GIRAR</button>
+    <div id="result">¿Quién empieza el caos?</div>
+    <button id="spinBtn">¡GIRAR!</button>
 
     <script>
         const canvas = document.getElementById('wheel');
         const ctx = canvas.getContext('2d');
-        const spinBtn = document.getElementById('spinBtn');
         const resultDisplay = document.getElementById('result');
+        const spinBtn = document.getElementById('spinBtn');
 
         const options = [
-            "Bebe 1 trago", "Bebe 2 tragos", "Chupito", 
-            "Elige a alguien", "Duelo", "Reparte 3", 
-            "Roba un quesito", "Todos beben", "Cambio posiciones", 
-            "Último en responder", "Contesta o pierde"
+            "BEBE 1", "BEBE 2", "CHUPITO", 
+            "ELIGE A ALGUIEN", "DUELO", "REPARTE 3", 
+            "ROBA QUESITO", "TODOS BEBEN", "CAMBIO SITIO", 
+            "ÚLTIMO RESPONDE", "CONTESTA/PIERDE"
         ];
 
-        // Colores pastel
-        const colors = ["#ffb7b2", "#ffdac1", "#e2f0cb", "#b2e2f2", "#c7ceea", "#ff9aa2", "#fdfcf0", "#d4f1f4", "#e1f7d5", "#ffecb3", "#f8bbd0"];
+        const colors = ["#FFB7B2", "#FFDAC1", "#E2F0CB", "#B2E2F2", "#C7CEEA", "#FF9AA2", "#FFFFD8", "#D4F1F4", "#F8BBD0", "#E1F7D5", "#FFECB3"];
 
-        let startAngle = 0;
-        const arc = Math.PI / (options.length / 2);
-        let spinTimeout = null;
-        let spinAngleStart = 0;
-        let spinTime = 0;
-        let spinTimeTotal = 0;
+        let currentAngle = 0;
+        const arc = (2 * Math.PI) / options.length;
 
         function drawWheel() {
-            ctx.clearRect(0, 0, 500, 500);
-            const radius = 240;
-            const textRadius = 160;
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const radius = 280;
 
-            for (let i = 0; i < options.length; i++) {
-                const angle = startAngle + i * arc;
-                ctx.fillStyle = colors[i % colors.length];
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
 
+            options.forEach((text, i) => {
+                const angle = currentAngle + i * arc;
+                
+                // Dibujar rebanada
                 ctx.beginPath();
-                ctx.moveTo(250, 250);
-                ctx.arc(250, 250, radius, angle, angle + arc, false);
-                ctx.lineTo(250, 250);
+                ctx.fillStyle = colors[i % colors.length];
+                ctx.moveTo(centerX, centerY);
+                ctx.arc(centerX, centerY, radius, angle, angle + arc);
+                ctx.lineTo(centerX, centerY);
                 ctx.fill();
+                ctx.strokeStyle = "white";
+                ctx.lineWidth = 4;
                 ctx.stroke();
 
+                // Dibujar texto
                 ctx.save();
+                ctx.translate(centerX, centerY);
+                ctx.rotate(angle + arc / 2);
+                ctx.textAlign = "right";
                 ctx.fillStyle = "#555";
-                ctx.translate(250 + Math.cos(angle + arc / 2) * textRadius, 
-                              250 + Math.sin(angle + arc / 2) * textRadius);
-                ctx.rotate(angle + arc / 2 + Math.PI / 2);
-                const text = options[i];
-                ctx.font = 'bold 14px Arial';
-                ctx.fillText(text, -ctx.measureText(text).width / 2, 0);
+                ctx.font = "bold 20px Arial";
+                // El texto se dibuja desde afuera hacia adentro
+                ctx.fillText(text, radius - 20, 10);
                 ctx.restore();
+            });
+        }
+
+        let isSpinning = false;
+
+        function spin() {
+            if (isSpinning) return;
+            isSpinning = true;
+            resultDisplay.innerText = "🌀 ¡Buscando víctima! 🌀";
+
+            const duration = 4000; // 4 segundos
+            const startTimestamp = performance.now();
+            const startRotation = currentAngle;
+            const extraSpins = (Math.random() * 5 + 5) * 2 * Math.PI; // Entre 5 y 10 vueltas
+
+            function animate(now) {
+                const elapsed = now - startTimestamp;
+                const progress = Math.min(elapsed / duration, 1);
+                
+                // Función de frenado suave (Ease Out)
+                const easeOut = 1 - Math.pow(1 - progress, 3);
+                
+                currentAngle = startRotation + easeOut * extraSpins;
+                drawWheel();
+
+                if (progress < 1) {
+                    requestAnimationFrame(animate);
+                } else {
+                    isSpinning = false;
+                    determineWinner();
+                }
             }
+            requestAnimationFrame(animate);
         }
 
-        function rotateWheel() {
-            spinTime += 30;
-            if (spinTime >= spinTimeTotal) {
-                stopRotateWheel();
-                return;
-            }
-            const spinAngle = spinAngleStart - easeOut(spinTime, 0, spinAngleStart, spinTimeTotal);
-            startAngle += (spinAngle * Math.PI / 180);
-            drawWheel();
-            spinTimeout = setTimeout(rotateWheel, 30);
+        function determineWinner() {
+            // Ajuste para que la flecha arriba (270 grados) marque el ganador
+            const normalizedAngle = (currentAngle % (2 * Math.PI));
+            const winningIndex = options.length - 1 - Math.floor(((normalizedAngle + Math.PI/2) % (2 * Math.PI)) / arc);
+            const finalIndex = (winningIndex + options.length) % options.length;
+            
+            resultDisplay.innerText = "✨ " + options[finalIndex] + " ✨";
         }
 
-        function stopRotateWheel() {
-            clearTimeout(spinTimeout);
-            const degrees = startAngle * 180 / Math.PI + 90;
-            const arcd = arc * 180 / Math.PI;
-            const index = Math.floor((360 - degrees % 360) / arcd);
-            resultDisplay.innerHTML = "Resultado: " + options[index];
-        }
-
-        function easeOut(t, b, c, d) {
-            const ts = (t /= d) * t;
-            const tc = ts * t;
-            return b + c * (tc + -3 * ts + 3 * t);
-        }
-
-        spinBtn.addEventListener('click', () => {
-            spinAngleStart = Math.random() * 10 + 10;
-            spinTime = 0;
-            spinTimeTotal = Math.random() * 3 + 4 * 1000;
-            resultDisplay.innerHTML = "GIRANDO...";
-            rotateWheel();
-        });
-
+        spinBtn.addEventListener('click', spin);
         drawWheel();
     </script>
 </body>
